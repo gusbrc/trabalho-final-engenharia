@@ -1,0 +1,146 @@
+name: normahub
+
+# A imagem JRE nao garante curl, entao a checagem HTTP usa o proprio bash.
+x-healthcheck-java: &healthcheck-java
+  test:
+    - CMD
+    - bash
+    - -c
+    - >-
+      exec 3<>/dev/tcp/127.0.0.1/$$SERVER_PORT
+      && printf 'GET /actuator/health HTTP/1.0\r\n\r\n' >&3
+      && grep -q '"status":"UP"' <&3
+  interval: 10s
+  timeout: 5s
+  retries: 12
+  start_period: 40s
+
+services:
+
+  postgres-usuarios:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: usuarios_db
+      POSTGRES_USER: ${POSTGRES_USER:?defina POSTGRES_USER no .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+    volumes:
+      - postgres-usuarios-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d usuarios_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    ports:
+      - "127.0.0.1:5433:5432"
+    networks:
+      - normahub-net
+
+  postgres-notificacoes:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: notificacoes_db
+      POSTGRES_USER: ${POSTGRES_USER:?defina POSTGRES_USER no .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+    volumes:
+      - postgres-notificacoes-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d notificacoes_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    ports:
+      - "127.0.0.1:5434:5432"
+    networks:
+      - normahub-net
+
+  discovery-server:
+    build: ./backend/discovery-server
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: 8761
+      EUREKA_HOSTNAME: discovery-server
+    healthcheck: *healthcheck-java
+    ports:
+      - "8761:8761"
+    networks:
+      - normahub-net
+
+  usuarios-service:
+    build: ./backend/usuarios-service
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: 8081
+      DB_URL: jdbc:postgresql://postgres-usuarios:5432/usuarios_db
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      EUREKA_URL: http://discovery-server:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?defina DEMO_PASSWORD no .env}
+    healthcheck: *healthcheck-java
+    depends_on:
+      postgres-usuarios:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    networks:
+      - normahub-net
+
+  notificacoes-service:
+    build: ./backend/notificacoes-service
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: 8082
+      DB_URL: jdbc:postgresql://postgres-notificacoes:5432/notificacoes_db
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      EUREKA_URL: http://discovery-server:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
+      USUARIOS_SERVICE_URL: ""
+    healthcheck: *healthcheck-java
+    depends_on:
+      postgres-notificacoes:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    networks:
+      - normahub-net
+
+  api-gateway:
+    build: ./backend/api-gateway
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: 8080
+      EUREKA_URL: http://discovery-server:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+    healthcheck: *healthcheck-java
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    networks:
+      - normahub-net
+
+  frontend:
+    build: ./frontend
+    profiles:
+      - frontend
+    restart: unless-stopped
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    ports:
+      - "5173:5173"
+    networks:
+      - normahub-net
+
+volumes:
+  postgres-usuarios-data:
+  postgres-notificacoes-data:
+
+networks:
+  normahub-net:
+    driver: bridge
