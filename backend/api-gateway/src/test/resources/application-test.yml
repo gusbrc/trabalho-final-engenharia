@@ -1,0 +1,9 @@
+eureka:
+  client:
+    enabled: false
+
+jwt:
+  secret: chave-exclusivamente-ficticia-para-testes-normahub-2026
+
+cors:
+  allowed-origins: http://localhost:5173

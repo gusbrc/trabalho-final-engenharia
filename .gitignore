@@ -1,0 +1,16 @@
+.env
+
+**/build/
+**/.gradle/
+**/bin/
+node_modules/
+dist/
+
+.vscode/
+.idea/
+*.iml
+.settings/
+.project
+.classpath
+
+*.log

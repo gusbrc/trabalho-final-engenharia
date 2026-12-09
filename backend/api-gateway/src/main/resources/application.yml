@@ -1,0 +1,50 @@
+spring:
+  application:
+    name: api-gateway
+
+  cloud:
+    gateway:
+      routes:
+        - id: autenticacao
+          uri: lb://usuarios-service
+          predicates:
+            - Path=/api/auth/**
+
+        - id: unidades
+          uri: lb://usuarios-service
+          predicates:
+            - Path=/api/unidades/**
+
+        - id: notificacoes
+          uri: lb://notificacoes-service
+          predicates:
+            - Path=/api/notificacoes/**
+
+    loadbalancer:
+      cache:
+        ttl: 5s
+
+server:
+  port: ${SERVER_PORT:8080}
+
+eureka:
+  client:
+    enabled: ${EUREKA_ENABLED:true}
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+    registry-fetch-interval-seconds: 5
+  instance:
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 5
+
+jwt:
+  secret: ${JWT_SECRET}
+
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
