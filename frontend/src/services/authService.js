@@ -1,17 +1,12 @@
-import { apiRequest } from './api';
+import api from './api';
 
+// POST /api/auth/login -> {token, id, nome, perfil}
 export async function autenticar(email, senha) {
-  const endpoint =
-    import.meta.env.VITE_LOGIN_PATH || '/api/auth/login';
+  const { data } = await api.post('/api/auth/login', { email, senha });
 
-  const resposta = await apiRequest(endpoint, {
-    method: 'POST',
-    body: JSON.stringify({ email, senha }),
-  });
-
-  if (!resposta?.token || typeof resposta.token !== 'string') {
-    throw new Error('Resposta de autenticacao invalida.');
+  if (!data?.token || typeof data.token !== 'string') {
+    throw new Error('Resposta de autenticação inválida.');
   }
 
-  return resposta;
+  return data;
 }
