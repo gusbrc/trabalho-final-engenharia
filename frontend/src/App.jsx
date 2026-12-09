@@ -1,8 +1,14 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider, useAuth } from './context/AuthContext';
-import ProtectedRoute from './routes/ProtectedRoute';
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { useAuth } from './context/AuthContext';
+import ProtectedRoute from './components/ProtectedRoute';
 import Login from './pages/Login';
+import AdminDashboard from './pages/AdminDashboard';
+import NovaNotificacao from './pages/NovaNotificacao';
+import DetalhesNotificacao from './pages/DetalhesNotificacao';
+import ProprietarioDashboard from './pages/ProprietarioDashboard';
 
+// Provisório: o Login ainda redireciona para /painel.
+// Sai na fase 2, com o redirecionamento por perfil.
 function PainelProvisorio() {
   const { logout } = useAuth();
 
@@ -16,24 +22,25 @@ function PainelProvisorio() {
   );
 }
 
+function protegida(elemento) {
+  return <ProtectedRoute>{elemento}</ProtectedRoute>;
+}
+
 export default function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <Routes>
-          <Route path="/login" element={<Login />} />
+    <Routes>
+      <Route path="/login" element={<Login />} />
 
-          <Route path="/painel" element={
-            <ProtectedRoute>
-              <PainelProvisorio />
-            </ProtectedRoute>
-          } />
+      <Route path="/painel" element={protegida(<PainelProvisorio />)} />
 
-          <Route path="*" element={
-            <Navigate to="/login" replace />
-          } />
-        </Routes>
-      </AuthProvider>
-    </BrowserRouter>
+      <Route path="/admin" element={protegida(<AdminDashboard />)} />
+      <Route path="/admin/nova" element={protegida(<NovaNotificacao />)} />
+      <Route path="/admin/notificacoes/:id" element={protegida(<DetalhesNotificacao />)} />
+
+      <Route path="/proprietario" element={protegida(<ProprietarioDashboard />)} />
+      <Route path="/proprietario/notificacoes/:id" element={protegida(<DetalhesNotificacao />)} />
+
+      <Route path="*" element={<Navigate to="/login" replace />} />
+    </Routes>
   );
 }
