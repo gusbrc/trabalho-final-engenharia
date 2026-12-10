@@ -79,7 +79,7 @@ class UsuariosServiceApplicationTests {
                               String perfil) {
 
         JwtClaimsSet claims = JwtClaimsSet.builder()
-            .subject("teste@multaja.com")
+            .subject("teste@normahub.com")
             .issuedAt(emissao)
             .expiresAt(expiracao)
             .claim("userId", userId)
@@ -101,7 +101,7 @@ class UsuariosServiceApplicationTests {
         mvc.perform(post("/api/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"email":"admin@multaja.com","senha":"senhaTeste123"}
+                    {"email":"admin@normahub.com","senha":"senhaTeste123"}
                     """))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.token").isNotEmpty())
@@ -118,7 +118,7 @@ class UsuariosServiceApplicationTests {
         mvc.perform(post("/api/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"email":"joao@multaja.com","senha":"senhaTeste123"}
+                    {"email":"joao@normahub.com","senha":"senhaTeste123"}
                     """))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value(2))
@@ -131,7 +131,7 @@ class UsuariosServiceApplicationTests {
         mvc.perform(post("/api/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"email":"admin@multaja.com","senha":"senhaErrada"}
+                    {"email":"admin@normahub.com","senha":"senhaErrada"}
                     """))
             .andExpect(status().isUnauthorized())
             .andExpect(jsonPath("$.status").value(401))
@@ -145,7 +145,7 @@ class UsuariosServiceApplicationTests {
         mvc.perform(post("/api/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"email":"ninguem@multaja.com","senha":"senhaTeste123"}
+                    {"email":"ninguem@normahub.com","senha":"senhaTeste123"}
                     """))
             .andExpect(status().isUnauthorized())
             .andExpect(jsonPath("$.mensagem")
@@ -158,7 +158,7 @@ class UsuariosServiceApplicationTests {
         mvc.perform(post("/api/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"email":"admin@multaja.com"}
+                    {"email":"admin@normahub.com"}
                     """))
             .andExpect(status().isBadRequest());
     }
@@ -167,7 +167,7 @@ class UsuariosServiceApplicationTests {
     void senhasSaoArmazenadasComBcrypt() {
 
         Usuario admin = usuarios
-            .findByEmailIgnoreCase("admin@multaja.com")
+            .findByEmailIgnoreCase("admin@normahub.com")
             .orElseThrow();
 
         assertTrue(admin.getSenhaHash().startsWith("$2"));
@@ -178,9 +178,9 @@ class UsuariosServiceApplicationTests {
     @Test
     void tokenContemClaimsAcordadas() throws Exception {
 
-        Jwt jwt = jwtDecoder.decode(login("admin@multaja.com"));
+        Jwt jwt = jwtDecoder.decode(login("admin@normahub.com"));
 
-        assertEquals("admin@multaja.com", jwt.getSubject());
+        assertEquals("admin@normahub.com", jwt.getSubject());
         assertEquals(1L, Long.parseLong(
             String.valueOf((Object) jwt.getClaim("userId"))
         ));
@@ -193,7 +193,7 @@ class UsuariosServiceApplicationTests {
     @Test
     void tokenAdulteradoRetorna401() throws Exception {
 
-        String[] partes = login("joao@multaja.com").split("\\.");
+        String[] partes = login("joao@normahub.com").split("\\.");
 
         String payload = new String(
             Base64.getUrlDecoder().decode(partes[1]),
@@ -260,7 +260,7 @@ class UsuariosServiceApplicationTests {
 
         mvc.perform(get("/api/unidades")
                 .header("Authorization",
-                    bearer(login("admin@multaja.com"))))
+                    bearer(login("admin@normahub.com"))))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$", hasSize(4)))
             .andExpect(jsonPath("$[0].numero").value("101"))
@@ -273,7 +273,7 @@ class UsuariosServiceApplicationTests {
 
         mvc.perform(get("/api/unidades")
                 .header("Authorization",
-                    bearer(login("joao@multaja.com"))))
+                    bearer(login("joao@normahub.com"))))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$", hasSize(2)))
             .andExpect(jsonPath("$[*].proprietarioId",
@@ -281,7 +281,7 @@ class UsuariosServiceApplicationTests {
 
         mvc.perform(get("/api/unidades")
                 .header("Authorization",
-                    bearer(login("maria@multaja.com"))))
+                    bearer(login("maria@normahub.com"))))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$", hasSize(2)))
             .andExpect(jsonPath("$[*].proprietarioId",
@@ -293,7 +293,7 @@ class UsuariosServiceApplicationTests {
 
         mvc.perform(get("/api/unidades/{id}", 3)
                 .header("Authorization",
-                    bearer(login("admin@multaja.com"))))
+                    bearer(login("admin@normahub.com"))))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value(3))
             .andExpect(jsonPath("$.numero").value("201"))
@@ -305,7 +305,7 @@ class UsuariosServiceApplicationTests {
 
         mvc.perform(get("/api/unidades/{id}", 1)
                 .header("Authorization",
-                    bearer(login("joao@multaja.com"))))
+                    bearer(login("joao@normahub.com"))))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.proprietarioId").value(2));
     }
@@ -315,7 +315,7 @@ class UsuariosServiceApplicationTests {
 
         mvc.perform(get("/api/unidades/{id}", 3)
                 .header("Authorization",
-                    bearer(login("joao@multaja.com"))))
+                    bearer(login("joao@normahub.com"))))
             .andExpect(status().isForbidden());
     }
 
@@ -324,7 +324,7 @@ class UsuariosServiceApplicationTests {
 
         mvc.perform(get("/api/unidades/{id}", 999)
                 .header("Authorization",
-                    bearer(login("admin@multaja.com"))))
+                    bearer(login("admin@normahub.com"))))
             .andExpect(status().isNotFound());
     }
 
@@ -333,7 +333,7 @@ class UsuariosServiceApplicationTests {
 
         mvc.perform(get("/api/unidades/abc")
                 .header("Authorization",
-                    bearer(login("admin@multaja.com"))))
+                    bearer(login("admin@normahub.com"))))
             .andExpect(status().isBadRequest());
     }
 
@@ -342,7 +342,7 @@ class UsuariosServiceApplicationTests {
 
         mvc.perform(get("/api/usuarios")
                 .header("Authorization",
-                    bearer(login("admin@multaja.com"))))
+                    bearer(login("admin@normahub.com"))))
             .andExpect(status().isForbidden());
     }
 

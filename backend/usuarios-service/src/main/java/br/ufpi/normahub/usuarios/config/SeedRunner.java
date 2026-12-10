@@ -42,13 +42,13 @@ public class SeedRunner implements CommandLineRunner {
 
         // A ordem de insercao define os IDs em um banco vazio.
         garantirUsuario(
-            "Administrador", "admin@multaja.com", Perfil.ADMINISTRADOR
+            "Administrador", "admin@normahub.com", Perfil.ADMINISTRADOR
         );
         Usuario joao = garantirUsuario(
-            "João", "joao@multaja.com", Perfil.PROPRIETARIO
+            "João", "joao@normahub.com", Perfil.PROPRIETARIO
         );
         Usuario maria = garantirUsuario(
-            "Maria", "maria@multaja.com", Perfil.PROPRIETARIO
+            "Maria", "maria@normahub.com", Perfil.PROPRIETARIO
         );
 
         garantirUnidade("101", "A", joao);

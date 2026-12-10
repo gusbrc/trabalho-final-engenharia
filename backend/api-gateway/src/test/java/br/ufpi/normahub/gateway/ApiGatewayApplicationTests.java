@@ -117,7 +117,7 @@ class ApiGatewayApplicationTests {
         );
 
         JwtClaimsSet claims = JwtClaimsSet.builder()
-            .subject("admin@multaja.com")
+            .subject("admin@normahub.com")
             .issuedAt(expiracao.minusSeconds(3600))
             .expiresAt(expiracao)
             .claim("userId", 1L)
@@ -140,7 +140,7 @@ class ApiGatewayApplicationTests {
 
         cliente.post().uri("/api/auth/login")
             .contentType(MediaType.APPLICATION_JSON)
-            .bodyValue("{\"email\":\"admin@multaja.com\",\"senha\":\"x\"}")
+            .bodyValue("{\"email\":\"admin@normahub.com\",\"senha\":\"x\"}")
             .exchange()
             .expectStatus().isOk();
 

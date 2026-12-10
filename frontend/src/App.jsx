@@ -1,39 +1,37 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider, useAuth } from './context/AuthContext';
-import ProtectedRoute from './routes/ProtectedRoute';
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { areaDoPerfil, PERFIS, useAuth } from './context/AuthContext';
+import ProtectedRoute from './components/ProtectedRoute';
 import Login from './pages/Login';
+import AdminDashboard from './pages/AdminDashboard';
+import NovaNotificacao from './pages/NovaNotificacao';
+import DetalhesNotificacao from './pages/DetalhesNotificacao';
+import ProprietarioDashboard from './pages/ProprietarioDashboard';
 
-function PainelProvisorio() {
-  const { logout } = useAuth();
+const { ADMINISTRADOR, PROPRIETARIO } = PERFIS;
 
-  return (
-    <main style={{ padding: 40 }}>
-      <h1>NormaHub</h1>
-      <p>Autenticação realizada com sucesso.</p>
-      <p>Painel em desenvolvimento.</p>
-      <button onClick={logout}>Sair</button>
-    </main>
-  );
+function protegida(perfil, elemento) {
+  return <ProtectedRoute perfil={perfil}>{elemento}</ProtectedRoute>;
+}
+
+// Rota desconhecida: logado vai para a própria área, senão para o login.
+function RedirecionarInicio() {
+  const { sessao } = useAuth();
+  return <Navigate to={areaDoPerfil(sessao?.perfil)} replace />;
 }
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <Routes>
-          <Route path="/login" element={<Login />} />
+    <Routes>
+      <Route path="/login" element={<Login />} />
 
-          <Route path="/painel" element={
-            <ProtectedRoute>
-              <PainelProvisorio />
-            </ProtectedRoute>
-          } />
+      <Route path="/admin" element={protegida(ADMINISTRADOR, <AdminDashboard />)} />
+      <Route path="/admin/nova" element={protegida(ADMINISTRADOR, <NovaNotificacao />)} />
+      <Route path="/admin/notificacoes/:id" element={protegida(ADMINISTRADOR, <DetalhesNotificacao />)} />
 
-          <Route path="*" element={
-            <Navigate to="/login" replace />
-          } />
-        </Routes>
-      </AuthProvider>
-    </BrowserRouter>
+      <Route path="/proprietario" element={protegida(PROPRIETARIO, <ProprietarioDashboard />)} />
+      <Route path="/proprietario/notificacoes/:id" element={protegida(PROPRIETARIO, <DetalhesNotificacao />)} />
+
+      <Route path="*" element={<RedirecionarInicio />} />
+    </Routes>
   );
 }

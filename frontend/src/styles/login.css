@@ -192,6 +192,15 @@
   line-height: 1.5;
 }
 
+.info-message {
+  padding: 11px;
+  border-left: 3px solid var(--olive);
+  background: #E6EDE4;
+  color: var(--green);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .login-help {
   border-top: 1px solid var(--sand);
   margin-top: 30px;

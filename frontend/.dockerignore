@@ -1,0 +1,14 @@
+node_modules
+dist
+
+# .env local liga os mocks e não pode entrar na imagem.
+.env
+.env.*
+!.env.example
+
+.git
+.vscode
+.idea
+*.log
+Dockerfile
+.dockerignore

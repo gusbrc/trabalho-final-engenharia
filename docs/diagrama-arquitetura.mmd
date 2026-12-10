@@ -1,0 +1,40 @@
+flowchart LR
+    usuario(["Usuário<br/>Administrador ou Proprietário"])
+    navegador["Navegador<br/>SPA React"]
+
+    usuario --> navegador
+
+    subgraph rede["Rede Docker normahub-net (bridge)"]
+        direction LR
+
+        frontend["frontend<br/>Nginx · porta 5173<br/>arquivos estáticos do React"]
+
+        gateway["api-gateway<br/>porta 8080<br/>roteamento · CORS · validação do JWT"]
+
+        eureka["discovery-server<br/>Eureka · porta 8761"]
+
+        subgraph usuarios_bloco["Contexto de usuários"]
+            usuarios["usuarios-service<br/>porta 8081<br/>login · emissão do JWT · unidades"]
+            db_usuarios[("postgres-usuarios<br/>usuarios_db<br/>host 5433 → 5432")]
+        end
+
+        subgraph notificacoes_bloco["Contexto de notificações"]
+            notificacoes["notificacoes-service<br/>porta 8082<br/>notificações · contestações · prazos"]
+            db_notificacoes[("postgres-notificacoes<br/>notificacoes_db<br/>host 5434 → 5432")]
+        end
+    end
+
+    navegador -- "HTTP · carrega a SPA" --> frontend
+    navegador -- "HTTP/JSON + JWT Bearer<br/>localhost:8080/api/**" --> gateway
+
+    gateway -- "HTTP/JSON + JWT<br/>/api/auth/** · /api/unidades/**" --> usuarios
+    gateway -- "HTTP/JSON + JWT<br/>/api/notificacoes/**" --> notificacoes
+
+    notificacoes -- "OpenFeign + JWT<br/>GET /api/unidades/{id}" --> usuarios
+
+    usuarios -- "JPA/JDBC" --> db_usuarios
+    notificacoes -- "JPA/JDBC" --> db_notificacoes
+
+    usuarios -. "registro Eureka" .-> eureka
+    notificacoes -. "registro e descoberta Eureka" .-> eureka
+    gateway -. "descoberta Eureka (lb://)" .-> eureka

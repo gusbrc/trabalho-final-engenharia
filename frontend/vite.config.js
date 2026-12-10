@@ -7,6 +7,8 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react()],
     server: {
+      port: 5173,
+      strictPort: true,
       proxy: {
         '/api': {
           target: env.GATEWAY_URL || 'http://localhost:8080',
