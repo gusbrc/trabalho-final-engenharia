@@ -4,9 +4,9 @@
 // Regras e mensagens copiadas de usuarios-service e notificacoes-service.
 //
 // Contas (senha de todas: SENHA_MOCK):
-//   admin@multaja.com  ADMINISTRADOR
-//   joao@multaja.com   PROPRIETARIO  unidades 101-A e 102-A
-//   maria@multaja.com  PROPRIETARIO  unidade 201-B
+//   admin@normahub.com  ADMINISTRADOR
+//   joao@normahub.com   PROPRIETARIO  unidades 101-A e 102-A
+//   maria@normahub.com  PROPRIETARIO  unidade 201-B
 
 import { AxiosError } from 'axios';
 
@@ -17,9 +17,9 @@ const PRAZO_CONTESTACAO_DIAS = 5;
 const DIA_MS = 24 * 60 * 60 * 1000;
 
 const usuarios = [
-  { id: 1, nome: 'Administrador', email: 'admin@multaja.com', perfil: 'ADMINISTRADOR' },
-  { id: 2, nome: 'João', email: 'joao@multaja.com', perfil: 'PROPRIETARIO' },
-  { id: 3, nome: 'Maria', email: 'maria@multaja.com', perfil: 'PROPRIETARIO' },
+  { id: 1, nome: 'Administrador', email: 'admin@normahub.com', perfil: 'ADMINISTRADOR' },
+  { id: 2, nome: 'João', email: 'joao@normahub.com', perfil: 'PROPRIETARIO' },
+  { id: 3, nome: 'Maria', email: 'maria@normahub.com', perfil: 'PROPRIETARIO' },
 ];
 
 const unidades = [

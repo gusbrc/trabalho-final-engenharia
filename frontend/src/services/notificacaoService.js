@@ -46,3 +46,30 @@ export async function analisarContestacao(id, decisao, justificativa) {
   );
   return data;
 }
+
+// "AAAA-MM-DD" -> "DD/MM/AAAA", sem passar por Date (evita mudar o dia pelo fuso).
+export function formatarData(iso) {
+  if (!iso) return '—';
+  const [ano, mes, dia] = String(iso).slice(0, 10).split('-');
+  return `${dia}/${mes}/${ano}`;
+}
+
+// Datas e horas da API estão em UTC. Sem fuso explícito, trata como UTC.
+export function formatarDataHora(iso) {
+  if (!iso) return '—';
+  const texto = String(iso);
+  const temFuso = /(Z|[+-]\d{2}:?\d{2})$/.test(texto);
+  const data = new Date(temFuso ? texto : `${texto}Z`);
+
+  if (Number.isNaN(data.getTime())) return texto;
+
+  return data.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+}
+
+// Data de hoje no fuso do navegador, em "AAAA-MM-DD" (limite do campo de data).
+export function hojeLocal() {
+  const agora = new Date();
+  const mes = String(agora.getMonth() + 1).padStart(2, '0');
+  const dia = String(agora.getDate()).padStart(2, '0');
+  return `${agora.getFullYear()}-${mes}-${dia}`;
+}
