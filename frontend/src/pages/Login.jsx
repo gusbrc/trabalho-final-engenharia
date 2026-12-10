@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { areaDoPerfil, useAuth } from '../context/AuthContext';
 import logo from '../assets/normahub.svg';
 import condominio from '../assets/condominio.svg';
 import '../styles/login.css';
@@ -13,8 +13,13 @@ export default function Login() {
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState('');
 
-  const { login } = useAuth();
+  const { sessao, autenticado, login, logout } = useAuth();
   const navigate = useNavigate();
+
+  // Quem já está logado vai direto para a própria área.
+  if (autenticado) {
+    return <Navigate to={areaDoPerfil(sessao.perfil)} replace />;
+  }
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -25,15 +30,26 @@ export default function Login() {
     setCarregando(true);
 
     try {
-      await login(email.trim(), senha);
-      navigate('/painel', { replace: true });
+      const dados = await login(email.trim(), senha);
+      const area = areaDoPerfil(dados.perfil);
+
+      if (area === '/login') {
+        logout();
+        setErro('Perfil de usuário não reconhecido.');
+        setCarregando(false);
+        return;
+      }
+
+      navigate(area, { replace: true });
     } catch (error) {
-      setErro(
-        error instanceof TypeError
-          ? 'Não foi possível conectar ao servidor.'
-          : error.message
-      );
-    } finally {
+      if (error.response?.status === 401) {
+        setErro('E-mail ou senha inválidos.');
+      } else if (!error.response) {
+        setErro('Não foi possível conectar ao servidor.');
+      } else {
+        setErro(error.message);
+      }
+
       setCarregando(false);
     }
   }

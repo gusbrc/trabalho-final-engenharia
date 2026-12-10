@@ -1,10 +1,17 @@
 import { Navigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { areaDoPerfil, useAuth } from '../context/AuthContext';
 
-export default function ProtectedRoute({ children }) {
-  const { autenticado } = useAuth();
+// Controla só a navegação. A autorização real é feita pela API.
+export default function ProtectedRoute({ perfil, children }) {
+  const { sessao, autenticado } = useAuth();
 
-  return autenticado
-    ? children
-    : <Navigate to="/login" replace />;
+  if (!autenticado) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (perfil && sessao.perfil !== perfil) {
+    return <Navigate to={areaDoPerfil(sessao.perfil)} replace />;
+  }
+
+  return children;
 }
