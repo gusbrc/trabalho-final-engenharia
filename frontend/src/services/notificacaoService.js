@@ -54,14 +54,32 @@ export function formatarData(iso) {
   return `${dia}/${mes}/${ano}`;
 }
 
-// Datas e horas da API estão em UTC. Sem fuso explícito, trata como UTC.
+// Lê data e hora da API. Com fuso (Z ou +hh:mm), respeita o fuso. Sem fuso,
+// é horário local: o backend roda com TZ=America/Fortaleza e envia
+// LocalDateTime (ex.: "2026-12-09T22:11:00.511253"). Monta a data pelos
+// componentes para não depender de o navegador aceitar microssegundos.
+export function lerDataHora(iso) {
+  if (!iso) return null;
+  const texto = String(iso);
+
+  if (/(Z|[+-]\d{2}:?\d{2})$/.test(texto)) {
+    const data = new Date(texto);
+    return Number.isNaN(data.getTime()) ? null : data;
+  }
+
+  const m = texto.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?/);
+  if (!m) return null;
+  const [, ano, mes, dia, hora, minuto, segundo = '0', fracao = '0'] = m;
+  return new Date(
+    Number(ano), Number(mes) - 1, Number(dia),
+    Number(hora), Number(minuto), Number(segundo), Number(fracao.padEnd(3, '0'))
+  );
+}
+
 export function formatarDataHora(iso) {
   if (!iso) return '—';
-  const texto = String(iso);
-  const temFuso = /(Z|[+-]\d{2}:?\d{2})$/.test(texto);
-  const data = new Date(temFuso ? texto : `${texto}Z`);
-
-  if (Number.isNaN(data.getTime())) return texto;
+  const data = lerDataHora(iso);
+  if (!data) return String(iso);
 
   return data.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 }
@@ -78,11 +96,8 @@ export function hojeLocal() {
 export const PRAZO_CONTESTACAO_DIAS = 5;
 
 export function prazoContestacao(dataRegistro) {
-  if (!dataRegistro) return null;
-  const texto = String(dataRegistro);
-  const temFuso = /(Z|[+-]\d{2}:?\d{2})$/.test(texto);
-  const registro = new Date(temFuso ? texto : `${texto}Z`);
-  if (Number.isNaN(registro.getTime())) return null;
+  const registro = lerDataHora(dataRegistro);
+  if (!registro) return null;
   return new Date(registro.getTime() + PRAZO_CONTESTACAO_DIAS * 24 * 60 * 60 * 1000).toISOString();
 }
 
