@@ -85,3 +85,16 @@ export function prazoContestacao(dataRegistro) {
   if (Number.isNaN(registro.getTime())) return null;
   return new Date(registro.getTime() + PRAZO_CONTESTACAO_DIAS * 24 * 60 * 60 * 1000).toISOString();
 }
+
+// Quanto falta até o prazo, em linguagem simples ("faltam 3 dias").
+export function tempoRestante(prazoIso) {
+  const ms = new Date(prazoIso).getTime() - Date.now();
+  if (!(ms > 0)) return 'prazo encerrado';
+
+  const horas = Math.floor(ms / (60 * 60 * 1000));
+  if (horas < 1) return 'falta menos de 1 hora';
+  if (horas < 24) return horas === 1 ? 'falta 1 hora' : `faltam ${horas} horas`;
+
+  const dias = Math.floor(horas / 24);
+  return dias === 1 ? 'falta 1 dia' : `faltam ${dias} dias`;
+}

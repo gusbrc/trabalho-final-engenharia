@@ -445,6 +445,70 @@
   white-space: nowrap;
 }
 
+/* ---------- Painel do proprietário ---------- */
+
+.lista-cabecalho .secao-titulo {
+  margin: 0;
+}
+
+.lista-notificacoes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista-notificacoes li + li {
+  border-top: 1px solid #F0EBE3;
+}
+
+.item-notificacao {
+  display: block;
+  padding: 18px 22px;
+  color: inherit;
+  text-decoration: none;
+  transition: background .15s;
+}
+
+.item-notificacao:hover {
+  background: #FCFBF8;
+}
+
+.item-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.item-topo strong {
+  color: var(--green);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.item-meta {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Começo da descrição, em até duas linhas. */
+.item-descricao {
+  display: -webkit-box;
+  max-width: 72ch;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.botao-largo {
+  width: 100%;
+}
+
 /* ---------- Detalhe da notificação ---------- */
 
 .detalhe {
@@ -483,6 +547,13 @@
   margin: 0;
   font-size: 14px;
   font-weight: 600;
+}
+
+.fato-data {
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
 }
 
 .detalhe-lateral {

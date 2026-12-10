@@ -8,12 +8,13 @@ const ROTULOS = {
 };
 
 // Serve para o status da notificação e para o da contestação.
-export default function StatusBadge({ status }) {
+// `rotulo` troca o texto quando o contexto pede mais clareza.
+export default function StatusBadge({ status, rotulo }) {
   if (!status) return null;
 
   return (
     <span className={`badge badge-${status.toLowerCase()}`}>
-      {ROTULOS[status] ?? status}
+      {rotulo ?? ROTULOS[status] ?? status}
     </span>
   );
 }

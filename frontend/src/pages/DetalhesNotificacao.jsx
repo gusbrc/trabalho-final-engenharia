@@ -8,9 +8,11 @@ import { listarUnidades, rotuloUnidade } from '../services/unidadeService';
 import {
   analisarContestacao,
   buscarNotificacao,
+  contestarNotificacao,
   formatarData,
   formatarDataHora,
   prazoContestacao,
+  tempoRestante,
 } from '../services/notificacaoService';
 import '../styles/painel.css';
 
@@ -18,6 +20,7 @@ export default function DetalhesNotificacao() {
   const { id } = useParams();
   const { sessao } = useAuth();
   const isAdmin = sessao?.perfil === PERFIS.ADMINISTRADOR;
+  const isProprietario = sessao?.perfil === PERFIS.PROPRIETARIO;
   const voltar = { para: areaDoPerfil(sessao?.perfil), rotulo: 'Notificações' };
 
   const [notificacao, setNotificacao] = useState(null);
@@ -41,10 +44,10 @@ export default function DetalhesNotificacao() {
       .finally(() => setCarregando(false));
   }, [carregar]);
 
-  // Depois do PATCH, recarrega a notificação para mostrar o novo estado.
-  async function aposAnalise(mensagem) {
-    setAviso(mensagem);
-    setErro('');
+  // Depois do POST/PATCH (ou de um 409), recarrega para mostrar o estado atual.
+  async function recarregar({ sucesso = '', falha = '' }) {
+    setAviso(sucesso);
+    setErro(falha);
     try {
       await carregar();
     } catch (e) {
@@ -67,6 +70,8 @@ export default function DetalhesNotificacao() {
 
   const contestacao = notificacao.contestacao;
   const aguardandoDecisao = contestacao?.status === 'AGUARDANDO_ANALISE';
+  const prazo = prazoContestacao(notificacao.dataRegistro);
+  const prazoAberto = prazo && new Date(prazo) > new Date();
 
   return (
     <>
@@ -90,7 +95,7 @@ export default function DetalhesNotificacao() {
 
             <section aria-labelledby="titulo-historico">
               <h2 className="secao-titulo" id="titulo-historico">Histórico</h2>
-              <Historico notificacao={notificacao} />
+              <Historico notificacao={notificacao} souProprietario={isProprietario} />
             </section>
           </div>
 
@@ -99,12 +104,42 @@ export default function DetalhesNotificacao() {
               <div><dt>Unidade</dt><dd>{rotuloUnidade(unidade)}</dd></div>
               <div><dt>Data da ocorrência</dt><dd>{formatarData(notificacao.dataOcorrencia)}</dd></div>
               <div><dt>Registrada em</dt><dd>{formatarDataHora(notificacao.dataRegistro)}</dd></div>
+              {!contestacao && notificacao.status === 'PENDENTE' && (
+                <div>
+                  <dt>Prazo para contestar</dt>
+                  <dd>
+                    {prazoAberto
+                      ? `Até ${formatarDataHora(prazo)}`
+                      : `Encerrado em ${formatarDataHora(prazo)}`}
+                  </dd>
+                </div>
+              )}
+              {contestacao?.dataAnalise && (
+                <div>
+                  <dt>Decisão da contestação</dt>
+                  <dd>
+                    <StatusBadge
+                      status={contestacao.status}
+                      rotulo={contestacao.status === 'ACEITA' ? 'Aceita' : 'Rejeitada'}
+                    />
+                    <span className="fato-data">em {formatarDataHora(contestacao.dataAnalise)}</span>
+                  </dd>
+                </div>
+              )}
             </dl>
+
+            {isProprietario && notificacao.contestavel && (
+              <FormContestacao
+                notificacaoId={notificacao.id}
+                prazo={prazo}
+                onRecarregar={recarregar}
+              />
+            )}
 
             {isAdmin && aguardandoDecisao && (
               <DecisaoContestacao
                 notificacaoId={notificacao.id}
-                onConcluir={aposAnalise}
+                onRecarregar={recarregar}
               />
             )}
           </aside>
@@ -115,7 +150,7 @@ export default function DetalhesNotificacao() {
 }
 
 // Linha do tempo: registro -> contestação -> análise.
-function Historico({ notificacao }) {
+function Historico({ notificacao, souProprietario }) {
   const contestacao = notificacao.contestacao;
   const prazo = prazoContestacao(notificacao.dataRegistro);
   const prazoAberto = prazo && new Date(prazo) > new Date();
@@ -139,7 +174,7 @@ function Historico({ notificacao }) {
           </div>
           <p className="texto-suave">
             {prazoAberto
-              ? `O proprietário pode contestar até ${formatarDataHora(prazo)}.`
+              ? `${souProprietario ? 'Você pode' : 'O proprietário pode'} contestar até ${formatarDataHora(prazo)} (${tempoRestante(prazo)}).`
               : `O prazo terminou em ${formatarDataHora(prazo)}, sem contestação.`}
           </p>
         </li>
@@ -148,7 +183,7 @@ function Historico({ notificacao }) {
       {contestacao && (
         <li className="evento">
           <div className="evento-titulo">
-            <strong>Contestação enviada pelo proprietário</strong>
+            <strong>{souProprietario ? 'Você enviou uma contestação' : 'Contestação enviada pelo proprietário'}</strong>
             <span className="texto-suave">{formatarDataHora(contestacao.dataEnvio)}</span>
           </div>
           <div className="evento-corpo">
@@ -162,6 +197,11 @@ function Historico({ notificacao }) {
           <div className="evento-titulo">
             <strong>Aguardando decisão da administração</strong>
           </div>
+          {souProprietario && (
+            <p className="texto-suave">
+              Você verá aqui a decisão, a justificativa e a data da análise.
+            </p>
+          )}
         </li>
       )}
 
@@ -171,7 +211,6 @@ function Historico({ notificacao }) {
             <strong>
               {contestacao.status === 'ACEITA' ? 'Contestação aceita' : 'Contestação rejeitada'}
             </strong>
-            <StatusBadge status={contestacao.status} />
             <span className="texto-suave">{formatarDataHora(contestacao.dataAnalise)}</span>
           </div>
           {contestacao.justificativa ? (
@@ -188,7 +227,7 @@ function Historico({ notificacao }) {
   );
 }
 
-function DecisaoContestacao({ notificacaoId, onConcluir }) {
+function DecisaoContestacao({ notificacaoId, onRecarregar }) {
   const [justificativa, setJustificativa] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState('');
@@ -208,9 +247,11 @@ function DecisaoContestacao({ notificacaoId, onConcluir }) {
 
     try {
       await analisarContestacao(notificacaoId, decisao, texto || null);
-      await onConcluir(decisao === 'ACEITA'
-        ? 'Contestação aceita. A notificação foi encerrada.'
-        : 'Contestação rejeitada. A notificação foi encerrada.');
+      await onRecarregar({
+        sucesso: decisao === 'ACEITA'
+          ? 'Contestação aceita. A notificação foi encerrada.'
+          : 'Contestação rejeitada. A notificação foi encerrada.',
+      });
     } catch (e) {
       setErro(e.message);
       setEnviando(false);
@@ -260,5 +301,70 @@ function DecisaoContestacao({ notificacaoId, onConcluir }) {
       </div>
       {enviando && <p className="texto-suave" role="status">Registrando decisão...</p>}
     </section>
+  );
+}
+
+function FormContestacao({ notificacaoId, prazo, onRecarregar }) {
+  const [texto, setTexto] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState('');
+
+  async function enviar(event) {
+    event.preventDefault();
+    if (enviando) return;
+
+    const conteudo = texto.trim();
+    if (!conteudo) {
+      setErro('Escreva por que você discorda da notificação.');
+      return;
+    }
+
+    setErro('');
+    setEnviando(true);
+
+    try {
+      await contestarNotificacao(notificacaoId, conteudo);
+      await onRecarregar({
+        sucesso: 'Contestação enviada.',
+      });
+    } catch (e) {
+      // 409: prazo vencido ou contestação já enviada. Mostra a mensagem
+      // da API e recarrega, porque a notificação não é mais contestável.
+      if (e.response?.status === 409) {
+        await onRecarregar({ falha: e.message });
+        setEnviando(false);
+        return;
+      }
+      setErro(e.message);
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <form className="superficie decisao" onSubmit={enviar} noValidate aria-labelledby="titulo-contestar">
+      <h2 className="secao-titulo" id="titulo-contestar">Contestar notificação</h2>
+      <p className="texto-suave">
+        Se discorda, explique o motivo. Você pode enviar uma única contestação,
+        e {tempoRestante(prazo)} para o fim do prazo.
+      </p>
+
+      <div className="campo">
+        <label htmlFor="texto-contestacao">Sua contestação</label>
+        <textarea
+          id="texto-contestacao"
+          rows={7}
+          value={texto}
+          onChange={e => setTexto(e.target.value)}
+          maxLength={10000}
+          disabled={enviando}
+        />
+      </div>
+
+      {erro && <p className="alerta alerta-erro" role="alert">{erro}</p>}
+
+      <button type="submit" className="botao botao-primario botao-largo" disabled={enviando}>
+        {enviando ? 'Enviando contestação...' : 'Enviar contestação'}
+      </button>
+    </form>
   );
 }
