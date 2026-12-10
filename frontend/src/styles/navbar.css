@@ -194,3 +194,14 @@
     width: 100%;
   }
 }
+
+/* Telas bem estreitas (320px): o nome sai para a barra caber sem rolagem lateral. */
+@media (max-width: 420px) {
+  .topo-usuario-info {
+    display: none;
+  }
+
+  .topo-marca {
+    font-size: 19px;
+  }
+}

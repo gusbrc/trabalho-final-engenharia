@@ -13,7 +13,7 @@ export default function Login() {
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState('');
 
-  const { sessao, autenticado, login, logout } = useAuth();
+  const { sessao, autenticado, sessaoExpirada, login, logout } = useAuth();
   const navigate = useNavigate();
 
   // Quem já está logado vai direto para a própria área.
@@ -150,9 +150,13 @@ export default function Login() {
               </div>
             </div>
 
-            {erro && (
+            {erro ? (
               <p className="error-message" role="alert">
                 {erro}
+              </p>
+            ) : sessaoExpirada && (
+              <p className="info-message" role="status">
+                Sua sessão expirou. Entre novamente para continuar.
               </p>
             )}
 

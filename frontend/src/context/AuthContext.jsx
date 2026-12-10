@@ -25,11 +25,14 @@ export function areaDoPerfil(perfil) {
 export function AuthProvider({ children }) {
   // Recupera a sessão salva, para o F5 não deslogar.
   const [sessao, setSessao] = useState(lerSessao);
+  // true quando a sessão caiu por 401; o Login usa para explicar o motivo.
+  const [sessaoExpirada, setSessaoExpirada] = useState(false);
 
   // api.js dispara este evento ao receber 401 com token.
   useEffect(() => {
     function aoExpirar() {
       setSessao(null);
+      setSessaoExpirada(true);
     }
 
     window.addEventListener(EVENTO_SESSAO_EXPIRADA, aoExpirar);
@@ -42,18 +45,21 @@ export function AuthProvider({ children }) {
 
     salvarSessao(dados);
     setSessao(dados);
+    setSessaoExpirada(false);
     return dados;
   }
 
   function logout() {
     limparSessao();
     setSessao(null);
+    setSessaoExpirada(false);
   }
 
   return (
     <AuthContext.Provider value={{
       sessao,
       autenticado: Boolean(sessao?.token),
+      sessaoExpirada,
       login,
       logout
     }}>

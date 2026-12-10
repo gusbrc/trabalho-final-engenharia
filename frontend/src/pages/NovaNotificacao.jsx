@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { erroTemporario } from '../services/api';
 import Navbar from '../components/Navbar';
 import Loading from '../components/Loading';
 import { listarUnidades, rotuloUnidade } from '../services/unidadeService';
@@ -18,13 +19,18 @@ export default function NovaNotificacao() {
   const [revisando, setRevisando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState('');
+  const [erroUnidades, setErroUnidades] = useState(null);
+  const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
+    setCarregando(true);
+    setErroUnidades(null);
+
     listarUnidades()
       .then(setUnidades)
-      .catch(e => setErro(e.message))
+      .catch(e => setErroUnidades({ mensagem: e.message, temporario: erroTemporario(e) }))
       .finally(() => setCarregando(false));
-  }, []);
+  }, [tentativa]);
 
   function alterar(campo) {
     return e => setForm(f => ({ ...f, [campo]: e.target.value }));
@@ -87,6 +93,22 @@ export default function NovaNotificacao() {
 
         {carregando ? (
           <Loading texto="Carregando unidades..." />
+        ) : erroUnidades ? (
+          <div className="superficie vazio" role="alert">
+            <strong>Não foi possível carregar as unidades</strong>
+            <p>{erroUnidades.mensagem}</p>
+            {erroUnidades.temporario && (
+              <button type="button" className="botao botao-secundario" onClick={() => setTentativa(t => t + 1)}>
+                Tentar novamente
+              </button>
+            )}
+          </div>
+        ) : unidades.length === 0 ? (
+          <div className="superficie vazio">
+            <strong>Nenhuma unidade cadastrada</strong>
+            <p>Para registrar uma notificação, o condomínio precisa ter unidades com proprietário.</p>
+            <Link to="/admin" className="botao botao-secundario">Voltar às notificações</Link>
+          </div>
         ) : revisando ? (
           <section className="superficie revisao" aria-label="Resumo da notificação">
             <dl>

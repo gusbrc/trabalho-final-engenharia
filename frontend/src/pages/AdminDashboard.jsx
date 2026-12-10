@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus } from 'lucide-react';
+import { erroTemporario } from '../services/api';
 import Navbar from '../components/Navbar';
 import Loading from '../components/Loading';
 import StatusBadge from '../components/StatusBadge';
@@ -20,6 +21,7 @@ const STATUS = [
 
 export default function AdminDashboard() {
   const location = useLocation();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const unidadeId = searchParams.get('unidadeId') ?? '';
   const status = searchParams.get('status') ?? '';
@@ -29,34 +31,52 @@ export default function AdminDashboard() {
   const [pendencias, setPendencias] = useState([]);
   const [notificacoes, setNotificacoes] = useState([]);
   const [carregando, setCarregando] = useState(true);
-  const [erro, setErro] = useState('');
+  const [erroLista, setErroLista] = useState(null);
+  const [erroApoio, setErroApoio] = useState('');
+  const [tentativa, setTentativa] = useState(0);
+  // Aviso de sucesso vindo da tela de cadastro. Fica só nesta visita:
+  // o state é limpo do histórico para não reaparecer num F5.
+  const [aviso] = useState(location.state?.aviso ?? '');
+
+  useEffect(() => {
+    if (location.state?.aviso) {
+      navigate(location.pathname + location.search, { replace: true, state: null });
+    }
+  }, []); // só na chegada à página
 
   // Unidades (filtro e número/bloco) e contestações à espera de decisão.
   // As pendências não dependem dos filtros da lista.
   useEffect(() => {
+    setErroApoio('');
+
     listarUnidades()
       .then(setUnidades)
-      .catch(e => setErro(e.message));
+      .catch(e => setErroApoio(e.message));
 
     listarNotificacoes({ status: 'CONTESTADA' })
       .then(lista => setPendencias(
         lista.filter(n => n.contestacao?.status === 'AGUARDANDO_ANALISE')
       ))
-      .catch(e => setErro(e.message));
-  }, []);
+      .catch(e => setErroApoio(e.message));
+  }, [tentativa]);
 
   // Lista: recarrega sempre que a query string muda.
   useEffect(() => {
     let ativo = true;
     setCarregando(true);
+    setErroLista(null);
 
     listarNotificacoes({ unidadeId, status })
       .then(lista => { if (ativo) setNotificacoes(lista); })
-      .catch(e => { if (ativo) setErro(e.message); })
+      .catch(e => {
+        if (!ativo) return;
+        setNotificacoes([]);
+        setErroLista({ mensagem: e.message, temporario: erroTemporario(e) });
+      })
       .finally(() => { if (ativo) setCarregando(false); });
 
     return () => { ativo = false; };
-  }, [unidadeId, status]);
+  }, [unidadeId, status, tentativa]);
 
   function filtrar(campo, valor) {
     const params = new URLSearchParams(searchParams);
@@ -87,10 +107,10 @@ export default function AdminDashboard() {
       />
 
       <main className="pagina">
-        {location.state?.aviso && (
-          <p className="alerta alerta-sucesso" role="status">{location.state.aviso}</p>
+        {aviso && <p className="alerta alerta-sucesso" role="status">{aviso}</p>}
+        {erroApoio && !erroLista && (
+          <p className="alerta alerta-erro" role="alert">{erroApoio}</p>
         )}
-        {erro && <p className="alerta alerta-erro" role="alert">{erro}</p>}
 
         {pendencias.length > 0 && (
           <section className="pendencias" aria-labelledby="titulo-pendencias">
@@ -154,7 +174,7 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          {!carregando && (
+          {!carregando && !erroLista && (
             <span className="contagem" aria-live="polite">
               {notificacoes.length === 1
                 ? '1 notificação'
@@ -166,6 +186,16 @@ export default function AdminDashboard() {
         <section className="superficie">
           {carregando ? (
             <Loading texto="Carregando notificações..." />
+          ) : erroLista ? (
+            <div className="vazio" role="alert">
+              <strong>Não foi possível carregar as notificações</strong>
+              <p>{erroLista.mensagem}</p>
+              {erroLista.temporario && (
+                <button type="button" className="botao botao-secundario" onClick={() => setTentativa(t => t + 1)}>
+                  Tentar novamente
+                </button>
+              )}
+            </div>
           ) : notificacoes.length === 0 ? (
             filtrando ? (
               <div className="vazio">

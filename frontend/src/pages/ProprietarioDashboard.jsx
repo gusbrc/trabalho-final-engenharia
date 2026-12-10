@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { erroTemporario } from '../services/api';
 import Navbar from '../components/Navbar';
 import Loading from '../components/Loading';
 import StatusBadge from '../components/StatusBadge';
@@ -17,7 +18,7 @@ import '../styles/painel.css';
 // "Bloco A, unidade 101 e Bloco A, unidade 102."
 function listarUnidadesPorExtenso(unidades) {
   const nomes = unidades.map(rotuloUnidade);
-  if (nomes.length === 0) return '';
+  if (nomes.length === 0) return 'Suas notificações do condomínio.';
   if (nomes.length === 1) return `Sua unidade: ${nomes[0]}.`;
   return `Suas unidades: ${nomes.slice(0, -1).join('; ')} e ${nomes.at(-1)}.`;
 }
@@ -29,18 +30,22 @@ export default function ProprietarioDashboard() {
   const [unidades, setUnidades] = useState([]);
   const [notificacoes, setNotificacoes] = useState([]);
   const [carregando, setCarregando] = useState(true);
-  const [erro, setErro] = useState('');
+  const [erro, setErro] = useState(null);
+  const [tentativa, setTentativa] = useState(0);
 
   // A API já devolve só as unidades e notificações deste proprietário.
   useEffect(() => {
+    setCarregando(true);
+    setErro(null);
+
     Promise.all([listarUnidades(), listarNotificacoes()])
       .then(([listaUnidades, listaNotificacoes]) => {
         setUnidades(listaUnidades);
         setNotificacoes(listaNotificacoes);
       })
-      .catch(e => setErro(e.message))
+      .catch(e => setErro({ mensagem: e.message, temporario: erroTemporario(e) }))
       .finally(() => setCarregando(false));
-  }, []);
+  }, [tentativa]);
 
   function unidadeDe(id) {
     return unidades.find(u => u.id === id);
@@ -56,7 +61,6 @@ export default function ProprietarioDashboard() {
       />
 
       <main className="pagina">
-        {erro && <p className="alerta alerta-erro" role="alert">{erro}</p>}
 
         {contestaveis.length > 0 && (
           <section className="pendencias" aria-labelledby="titulo-contestaveis">
@@ -103,13 +107,21 @@ export default function ProprietarioDashboard() {
         <section className="superficie">
           {carregando ? (
             <Loading texto="Carregando suas notificações..." />
+          ) : erro ? (
+            <div className="vazio" role="alert">
+              <strong>Não foi possível carregar suas notificações</strong>
+              <p>{erro.mensagem}</p>
+              {erro.temporario && (
+                <button type="button" className="botao botao-secundario" onClick={() => setTentativa(t => t + 1)}>
+                  Tentar novamente
+                </button>
+              )}
+            </div>
           ) : notificacoes.length === 0 ? (
-            !erro && (
-              <div className="vazio">
-                <strong>Nenhuma notificação para suas unidades</strong>
-                <p>Quando a administração registrar uma infração, ela aparece aqui.</p>
-              </div>
-            )
+            <div className="vazio">
+              <strong>Nenhuma notificação para suas unidades</strong>
+              <p>Quando a administração registrar uma infração, ela aparece aqui.</p>
+            </div>
           ) : (
             <ul className="lista-notificacoes">
               {notificacoes.map(n => (

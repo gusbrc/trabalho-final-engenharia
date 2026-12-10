@@ -55,17 +55,38 @@ api.interceptors.response.use(
       window.dispatchEvent(new Event(EVENTO_SESSAO_EXPIRADA));
     }
 
-    // As telas exibem error.message: usa a mensagem do backend ({status, mensagem}).
-    if (!error.response) {
-      error.message = 'Não foi possível conectar ao servidor.';
-    } else if (error.response.data?.mensagem) {
-      error.message = error.response.data.mensagem;
-    } else {
-      error.message = 'Não foi possível concluir a solicitação.';
-    }
+    // As telas exibem error.message: a mensagem do backend ({status, mensagem})
+    // quando existe; senão, uma mensagem padrão para o status.
+    error.message = error.response?.data?.mensagem || mensagemPadrao(error);
 
     return Promise.reject(error);
   }
 );
+
+const MENSAGENS_POR_STATUS = {
+  400: 'Os dados enviados são inválidos. Revise os campos e tente novamente.',
+  401: 'Sua sessão expirou. Entre novamente.',
+  403: 'Você não tem permissão para fazer isso.',
+  404: 'Não encontramos o que você procurava.',
+  409: 'Não foi possível concluir: o registro mudou de estado. Recarregue a página.',
+  503: 'O serviço está indisponível no momento. Tente novamente em instantes.',
+};
+
+function mensagemPadrao(error) {
+  if (error.code === 'ECONNABORTED') {
+    return 'O servidor demorou para responder. Tente novamente.';
+  }
+  if (!error.response) {
+    return 'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.';
+  }
+  return MENSAGENS_POR_STATUS[error.response.status]
+    ?? 'Não foi possível concluir a solicitação. Tente novamente.';
+}
+
+// Erros em que vale oferecer "Tentar novamente": rede, timeout e serviço fora do ar.
+export function erroTemporario(error) {
+  const status = error?.response?.status;
+  return !error?.response || status === 502 || status === 503 || status === 504;
+}
 
 export default api;

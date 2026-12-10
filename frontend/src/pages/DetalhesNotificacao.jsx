@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
+import { erroTemporario } from '../services/api';
 import Navbar from '../components/Navbar';
 import Loading from '../components/Loading';
 import StatusBadge from '../components/StatusBadge';
@@ -27,22 +28,32 @@ export default function DetalhesNotificacao() {
   const [unidade, setUnidade] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
+  const [erroCarga, setErroCarga] = useState(null);
   const [aviso, setAviso] = useState('');
+  const [tentativa, setTentativa] = useState(0);
 
   const carregar = useCallback(async () => {
     const [dados, unidades] = await Promise.all([
       buscarNotificacao(id),
-      listarUnidades(),
+      // Sem as unidades, a notificação ainda pode ser exibida.
+      listarUnidades().catch(() => []),
     ]);
     setNotificacao(dados);
     setUnidade(unidades.find(u => u.id === dados.unidadeId) ?? null);
   }, [id]);
 
   useEffect(() => {
+    setCarregando(true);
+    setErroCarga(null);
+
     carregar()
-      .catch(e => setErro(e.message))
+      .catch(e => setErroCarga({
+        mensagem: e.message,
+        status: e.response?.status,
+        temporario: erroTemporario(e),
+      }))
       .finally(() => setCarregando(false));
-  }, [carregar]);
+  }, [carregar, tentativa]);
 
   // Depois do POST/PATCH (ou de um 409), recarrega para mostrar o estado atual.
   async function recarregar({ sucesso = '', falha = '' }) {
@@ -60,9 +71,25 @@ export default function DetalhesNotificacao() {
       <>
         <Navbar titulo="Notificação" voltar={voltar} />
         <main className="pagina">
-          {carregando
-            ? <Loading texto="Carregando notificação..." />
-            : <p className="alerta alerta-erro" role="alert">{erro || 'Notificação não encontrada.'}</p>}
+          {carregando ? (
+            <Loading texto="Carregando notificação..." />
+          ) : (
+            <div className="superficie vazio" role="alert">
+              <strong>
+                {erroCarga?.status === 404 ? 'Notificação não encontrada'
+                  : erroCarga?.status === 403 ? 'Você não tem acesso a esta notificação'
+                  : 'Não foi possível carregar a notificação'}
+              </strong>
+              <p>{erroCarga?.mensagem}</p>
+              {erroCarga?.temporario ? (
+                <button type="button" className="botao botao-secundario" onClick={() => setTentativa(t => t + 1)}>
+                  Tentar novamente
+                </button>
+              ) : (
+                <Link to={voltar.para} className="botao botao-secundario">Voltar às notificações</Link>
+              )}
+            </div>
+          )}
         </main>
       </>
     );
