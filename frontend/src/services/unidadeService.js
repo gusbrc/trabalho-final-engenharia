@@ -12,8 +12,8 @@ export async function buscarUnidade(id) {
   return data;
 }
 
-// "Unidade 101 · Bloco A". Número e bloco sempre vêm de GET /api/unidades.
+// "Bloco A, unidade 101". Número e bloco sempre vêm de GET /api/unidades.
 export function rotuloUnidade(unidade) {
   if (!unidade) return 'Unidade não identificada';
-  return `Unidade ${unidade.numero} · Bloco ${unidade.bloco}`;
+  return `Bloco ${unidade.bloco}, unidade ${unidade.numero}`;
 }

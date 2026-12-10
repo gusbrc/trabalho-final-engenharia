@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Loading from '../components/Loading';
 import { listarUnidades, rotuloUnidade } from '../services/unidadeService';
@@ -16,7 +15,7 @@ export default function NovaNotificacao() {
   const [unidades, setUnidades] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [form, setForm] = useState(VAZIO);
-  const [confirmando, setConfirmando] = useState(false);
+  const [revisando, setRevisando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState('');
 
@@ -33,23 +32,23 @@ export default function NovaNotificacao() {
 
   function validar() {
     if (!form.unidadeId) return 'Selecione a unidade.';
-    if (!form.tipoInfracao.trim()) return 'Informe o tipo de infração.';
-    if (!form.descricao.trim()) return 'Informe a descrição.';
     if (!form.dataOcorrencia) return 'Informe a data da ocorrência.';
     if (form.dataOcorrencia > hoje) return 'A data da ocorrência não pode ser futura.';
+    if (!form.tipoInfracao.trim()) return 'Informe o tipo de infração.';
+    if (!form.descricao.trim()) return 'Descreva o que aconteceu.';
     return '';
   }
 
-  // 1º passo: valida e mostra o resumo para confirmação.
+  // 1º passo: valida e mostra o resumo.
   function revisar(event) {
     event.preventDefault();
     const problema = validar();
     setErro(problema);
-    if (!problema) setConfirmando(true);
+    if (!problema) setRevisando(true);
   }
 
-  // 2º passo: envia. Após o 201, volta ao painel.
-  async function enviar() {
+  // 2º passo: registra. Após o 201, volta ao painel.
+  async function registrar() {
     if (enviando) return;
     setEnviando(true);
     setErro('');
@@ -62,11 +61,11 @@ export default function NovaNotificacao() {
       });
       navigate('/admin', {
         replace: true,
-        state: { aviso: 'Notificação registrada com sucesso.' },
+        state: { aviso: 'Notificação registrada. O proprietário já pode vê-la.' },
       });
     } catch (e) {
       setErro(e.message);
-      setConfirmando(false);
+      setRevisando(false);
       setEnviando(false);
     }
   }
@@ -75,53 +74,62 @@ export default function NovaNotificacao() {
 
   return (
     <>
-      <Navbar />
+      <Navbar
+        titulo={revisando ? 'Revise antes de registrar' : 'Nova notificação'}
+        descricao={revisando
+          ? 'Depois de registrada, a notificação aparece para o proprietário da unidade e não pode ser editada.'
+          : 'Registre uma infração ao regimento. O proprietário terá 5 dias para contestar.'}
+        voltar={{ para: '/admin', rotulo: 'Notificações' }}
+      />
+
       <main className="pagina pagina-estreita">
-        <Link to="/admin" className="voltar">
-          <ArrowLeft size={16} aria-hidden="true" /> Voltar ao painel
-        </Link>
+        {erro && <p className="alerta alerta-erro" role="alert">{erro}</p>}
 
-        <header className="pagina-cabecalho">
-          <div>
-            <h1>Nova notificação</h1>
-            <p>Registre uma infração ao regimento para uma unidade.</p>
-          </div>
-        </header>
-
-        <section className="cartao">
-          {carregando ? (
-            <Loading texto="Carregando unidades..." />
-          ) : confirmando ? (
-            <div className="confirmacao">
-              <h2 className="secao-titulo">Confirme os dados</h2>
-              <dl className="detalhes">
-                <div><dt>Unidade</dt><dd>{rotuloUnidade(unidadeEscolhida)}</dd></div>
-                <div><dt>Data da ocorrência</dt><dd>{formatarData(form.dataOcorrencia)}</dd></div>
-                <div><dt>Tipo de infração</dt><dd>{form.tipoInfracao.trim()}</dd></div>
-              </dl>
-              <p className="texto-longo">{form.descricao.trim()}</p>
-
-              <div className="form-acoes">
-                <button
-                  type="button"
-                  className="botao botao-secundario"
-                  onClick={() => setConfirmando(false)}
-                  disabled={enviando}
-                >
-                  Corrigir
-                </button>
-                <button
-                  type="button"
-                  className="botao botao-primario"
-                  onClick={enviar}
-                  disabled={enviando}
-                >
-                  {enviando ? 'Registrando...' : 'Confirmar e registrar'}
-                </button>
+        {carregando ? (
+          <Loading texto="Carregando unidades..." />
+        ) : revisando ? (
+          <section className="superficie revisao" aria-label="Resumo da notificação">
+            <dl>
+              <div>
+                <dt>Unidade</dt>
+                <dd>{rotuloUnidade(unidadeEscolhida)}</dd>
               </div>
+              <div>
+                <dt>Data da ocorrência</dt>
+                <dd>{formatarData(form.dataOcorrencia)}</dd>
+              </div>
+              <div className="revisao-descricao">
+                <dt>Tipo de infração</dt>
+                <dd>{form.tipoInfracao.trim()}</dd>
+              </div>
+              <div className="revisao-descricao">
+                <dt>Descrição</dt>
+                <dd className="texto-longo">{form.descricao.trim()}</dd>
+              </div>
+            </dl>
+
+            <div className="form-acoes">
+              <button
+                type="button"
+                className="botao botao-secundario"
+                onClick={() => setRevisando(false)}
+                disabled={enviando}
+              >
+                Corrigir dados
+              </button>
+              <button
+                type="button"
+                className="botao botao-primario"
+                onClick={registrar}
+                disabled={enviando}
+              >
+                {enviando ? 'Registrando...' : 'Registrar notificação'}
+              </button>
             </div>
-          ) : (
-            <form className="formulario" onSubmit={revisar} noValidate>
+          </section>
+        ) : (
+          <form className="formulario" onSubmit={revisar} noValidate>
+            <div className="campo-linha">
               <div className="campo">
                 <label htmlFor="unidadeId">Unidade</label>
                 <select id="unidadeId" value={form.unidadeId} onChange={alterar('unidadeId')}>
@@ -130,18 +138,6 @@ export default function NovaNotificacao() {
                     <option key={u.id} value={u.id}>{rotuloUnidade(u)}</option>
                   ))}
                 </select>
-              </div>
-
-              <div className="campo">
-                <label htmlFor="tipoInfracao">Tipo de infração</label>
-                <input
-                  id="tipoInfracao"
-                  type="text"
-                  placeholder="Ex.: Barulho após as 22h"
-                  value={form.tipoInfracao}
-                  onChange={alterar('tipoInfracao')}
-                  maxLength={150}
-                />
               </div>
 
               <div className="campo">
@@ -154,30 +150,41 @@ export default function NovaNotificacao() {
                   max={hoje}
                 />
               </div>
+            </div>
 
-              <div className="campo">
-                <label htmlFor="descricao">Descrição</label>
-                <textarea
-                  id="descricao"
-                  rows={6}
-                  placeholder="Descreva o ocorrido."
-                  value={form.descricao}
-                  onChange={alterar('descricao')}
-                  maxLength={10000}
-                />
-              </div>
+            <div className="campo">
+              <label htmlFor="tipoInfracao">Tipo de infração</label>
+              <input
+                id="tipoInfracao"
+                type="text"
+                placeholder="Ex.: Barulho após as 22h"
+                value={form.tipoInfracao}
+                onChange={alterar('tipoInfracao')}
+                maxLength={150}
+              />
+            </div>
 
-              {erro && <p className="alerta alerta-erro" role="alert">{erro}</p>}
+            <div className="campo">
+              <label htmlFor="descricao">Descrição</label>
+              <p className="campo-dica" id="descricao-dica">
+                O proprietário lê este texto. Diga o que aconteceu, onde e quando.
+              </p>
+              <textarea
+                id="descricao"
+                rows={7}
+                aria-describedby="descricao-dica"
+                value={form.descricao}
+                onChange={alterar('descricao')}
+                maxLength={10000}
+              />
+            </div>
 
-              <div className="form-acoes">
-                <Link to="/admin" className="botao botao-secundario">Cancelar</Link>
-                <button type="submit" className="botao botao-primario">Revisar</button>
-              </div>
-            </form>
-          )}
-
-          {confirmando && erro && <p className="alerta alerta-erro" role="alert">{erro}</p>}
-        </section>
+            <div className="form-acoes">
+              <Link to="/admin" className="botao botao-secundario">Cancelar</Link>
+              <button type="submit" className="botao botao-primario">Revisar</button>
+            </div>
+          </form>
+        )}
       </main>
     </>
   );

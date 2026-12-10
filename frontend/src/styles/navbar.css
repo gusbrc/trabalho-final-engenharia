@@ -1,83 +1,196 @@
-.navbar {
+/* Faixa verde do topo. Repete o painel lateral do login:
+   verde-floresta, linha de acento marrom e borda marrom na passagem para o papel. */
+
+.topo {
   background: var(--green);
   color: var(--paper);
-  border-bottom: 3px solid #B29B81;
+  border-bottom: 5px solid #B29B81;
 }
 
-.navbar-inner {
+.topo-barra,
+.topo-pagina {
   max-width: 1120px;
   margin: 0 auto;
-  padding: 12px 24px;
+  padding-left: 32px;
+  padding-right: 32px;
+}
+
+.topo-barra {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  padding-top: 18px;
+  padding-bottom: 18px;
 }
 
-.navbar-brand {
+.topo-marca {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   color: var(--paper);
-  text-decoration: none;
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 700;
-  letter-spacing: -.5px;
+  letter-spacing: -.8px;
+  text-decoration: none;
 }
 
-.navbar-brand img {
-  width: 32px;
-  height: 32px;
+.topo-marca img {
+  width: 34px;
+  height: 34px;
 }
 
-.navbar-user {
+.topo-usuario {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 18px;
 }
 
-.navbar-user-info {
+.topo-usuario-info {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  line-height: 1.3;
+  line-height: 1.35;
 }
 
-.navbar-user-info strong {
+.topo-usuario-info strong {
   font-size: 13px;
   font-weight: 600;
 }
 
-.navbar-user-info span {
-  font-size: 11px;
+.topo-usuario-info span {
   color: #BAC8BA;
+  font-size: 12px;
 }
 
-.navbar-sair {
+.topo-sair {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 12px;
-  border: 1px solid #FFFFFF33;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid #FFFFFF38;
   border-radius: 5px;
   background: transparent;
   color: var(--paper);
   font-size: 13px;
   cursor: pointer;
-  transition: background .15s;
+  transition: background .15s, border-color .15s;
 }
 
-.navbar-sair:hover {
+.topo-sair:hover {
   background: #FFFFFF14;
+  border-color: #FFFFFF66;
+}
+
+.topo-sair:focus-visible,
+.topo-voltar:focus-visible,
+.topo-marca:focus-visible {
+  outline-color: #E5DDCF;
+}
+
+/* ---------- Cabeçalho da página ---------- */
+
+.topo-pagina {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding-top: 22px;
+  padding-bottom: 34px;
+}
+
+.topo-pagina-texto {
+  min-width: 0;
+}
+
+.topo-voltar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 18px;
+  color: #CDD8CA;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.topo-voltar:hover {
+  color: var(--paper);
+  text-decoration: underline;
+}
+
+.topo-acento {
+  width: 34px;
+  height: 2px;
+  margin-bottom: 16px;
+  background: #B69B7E;
+}
+
+.topo-pagina h1 {
+  margin: 0;
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -.8px;
+  overflow-wrap: anywhere;
+}
+
+.topo-pagina p {
+  max-width: 520px;
+  margin: 10px 0 0;
+  color: #CDD8CA;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.topo-acoes {
+  display: flex;
+  flex-shrink: 0;
+  gap: 10px;
+}
+
+/* Botão claro sobre o verde (ação principal da página). */
+.topo-acoes .botao-primario {
+  background: var(--paper);
+  color: var(--green);
+}
+
+.topo-acoes .botao-primario:hover:not(:disabled) {
+  background: #FFFFFF;
 }
 
 @media (max-width: 760px) {
-  .navbar-inner {
-    padding: 10px 16px;
+  .topo-barra,
+  .topo-pagina {
+    padding-left: 20px;
+    padding-right: 20px;
   }
 
-  .navbar-user-info span {
+  .topo-barra {
+    padding-top: 14px;
+    padding-bottom: 14px;
+  }
+
+  .topo-marca {
+    font-size: 20px;
+  }
+
+  .topo-marca img {
+    width: 30px;
+    height: 30px;
+  }
+
+  .topo-usuario-info span {
     display: none;
+  }
+
+  .topo-pagina {
+    flex-direction: column;
+    align-items: stretch;
+    padding-bottom: 26px;
+  }
+
+  .topo-acoes .botao {
+    width: 100%;
   }
 }

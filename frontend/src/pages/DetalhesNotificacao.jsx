@@ -1,12 +1,264 @@
+import { useCallback, useEffect, useState } from 'react';
+import { useParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
+import Loading from '../components/Loading';
+import StatusBadge from '../components/StatusBadge';
+import { areaDoPerfil, PERFIS, useAuth } from '../context/AuthContext';
+import { listarUnidades, rotuloUnidade } from '../services/unidadeService';
+import {
+  analisarContestacao,
+  buscarNotificacao,
+  formatarData,
+  formatarDataHora,
+  prazoContestacao,
+} from '../services/notificacaoService';
+import '../styles/painel.css';
 
 export default function DetalhesNotificacao() {
+  const { id } = useParams();
+  const { sessao } = useAuth();
+  const isAdmin = sessao?.perfil === PERFIS.ADMINISTRADOR;
+  const voltar = { para: areaDoPerfil(sessao?.perfil), rotulo: 'Notificações' };
+
+  const [notificacao, setNotificacao] = useState(null);
+  const [unidade, setUnidade] = useState(null);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState('');
+  const [aviso, setAviso] = useState('');
+
+  const carregar = useCallback(async () => {
+    const [dados, unidades] = await Promise.all([
+      buscarNotificacao(id),
+      listarUnidades(),
+    ]);
+    setNotificacao(dados);
+    setUnidade(unidades.find(u => u.id === dados.unidadeId) ?? null);
+  }, [id]);
+
+  useEffect(() => {
+    carregar()
+      .catch(e => setErro(e.message))
+      .finally(() => setCarregando(false));
+  }, [carregar]);
+
+  // Depois do PATCH, recarrega a notificação para mostrar o novo estado.
+  async function aposAnalise(mensagem) {
+    setAviso(mensagem);
+    setErro('');
+    try {
+      await carregar();
+    } catch (e) {
+      setErro(e.message);
+    }
+  }
+
+  if (carregando || !notificacao) {
+    return (
+      <>
+        <Navbar titulo="Notificação" voltar={voltar} />
+        <main className="pagina">
+          {carregando
+            ? <Loading texto="Carregando notificação..." />
+            : <p className="alerta alerta-erro" role="alert">{erro || 'Notificação não encontrada.'}</p>}
+        </main>
+      </>
+    );
+  }
+
+  const contestacao = notificacao.contestacao;
+  const aguardandoDecisao = contestacao?.status === 'AGUARDANDO_ANALISE';
+
   return (
     <>
-      <Navbar />
-      <main style={{ padding: 24 }}>
-        <h1>Detalhes da notificação</h1>
+      <Navbar
+        titulo={notificacao.tipoInfracao}
+        descricao={`Notificação nº ${notificacao.id}. ${rotuloUnidade(unidade)}.`}
+        voltar={voltar}
+        acoes={<StatusBadge status={notificacao.status} />}
+      />
+
+      <main className="pagina">
+        {aviso && <p className="alerta alerta-sucesso" role="status">{aviso}</p>}
+        {erro && <p className="alerta alerta-erro" role="alert">{erro}</p>}
+
+        <div className="detalhe">
+          <div className="detalhe-principal">
+            <section aria-labelledby="titulo-descricao">
+              <h2 className="secao-titulo" id="titulo-descricao">O que aconteceu</h2>
+              <p className="texto-longo">{notificacao.descricao}</p>
+            </section>
+
+            <section aria-labelledby="titulo-historico">
+              <h2 className="secao-titulo" id="titulo-historico">Histórico</h2>
+              <Historico notificacao={notificacao} />
+            </section>
+          </div>
+
+          <aside className="detalhe-lateral">
+            <dl className="superficie fatos">
+              <div><dt>Unidade</dt><dd>{rotuloUnidade(unidade)}</dd></div>
+              <div><dt>Data da ocorrência</dt><dd>{formatarData(notificacao.dataOcorrencia)}</dd></div>
+              <div><dt>Registrada em</dt><dd>{formatarDataHora(notificacao.dataRegistro)}</dd></div>
+            </dl>
+
+            {isAdmin && aguardandoDecisao && (
+              <DecisaoContestacao
+                notificacaoId={notificacao.id}
+                onConcluir={aposAnalise}
+              />
+            )}
+          </aside>
+        </div>
       </main>
     </>
+  );
+}
+
+// Linha do tempo: registro -> contestação -> análise.
+function Historico({ notificacao }) {
+  const contestacao = notificacao.contestacao;
+  const prazo = prazoContestacao(notificacao.dataRegistro);
+  const prazoAberto = prazo && new Date(prazo) > new Date();
+
+  return (
+    <ol className="historico">
+      <li className="evento">
+        <div className="evento-titulo">
+          <strong>Notificação registrada</strong>
+          <span className="texto-suave">{formatarDataHora(notificacao.dataRegistro)}</span>
+        </div>
+        <p className="texto-suave">
+          Infração ocorrida em {formatarData(notificacao.dataOcorrencia)}.
+        </p>
+      </li>
+
+      {!contestacao && notificacao.status === 'PENDENTE' && (
+        <li className="evento evento-espera">
+          <div className="evento-titulo">
+            <strong>{prazoAberto ? 'Prazo de contestação aberto' : 'Prazo de contestação encerrado'}</strong>
+          </div>
+          <p className="texto-suave">
+            {prazoAberto
+              ? `O proprietário pode contestar até ${formatarDataHora(prazo)}.`
+              : `O prazo terminou em ${formatarDataHora(prazo)}, sem contestação.`}
+          </p>
+        </li>
+      )}
+
+      {contestacao && (
+        <li className="evento">
+          <div className="evento-titulo">
+            <strong>Contestação enviada pelo proprietário</strong>
+            <span className="texto-suave">{formatarDataHora(contestacao.dataEnvio)}</span>
+          </div>
+          <div className="evento-corpo">
+            <p className="texto-longo">{contestacao.texto}</p>
+          </div>
+        </li>
+      )}
+
+      {contestacao?.status === 'AGUARDANDO_ANALISE' && (
+        <li className="evento evento-espera">
+          <div className="evento-titulo">
+            <strong>Aguardando decisão da administração</strong>
+          </div>
+        </li>
+      )}
+
+      {contestacao && contestacao.status !== 'AGUARDANDO_ANALISE' && (
+        <li className="evento">
+          <div className="evento-titulo">
+            <strong>
+              {contestacao.status === 'ACEITA' ? 'Contestação aceita' : 'Contestação rejeitada'}
+            </strong>
+            <StatusBadge status={contestacao.status} />
+            <span className="texto-suave">{formatarDataHora(contestacao.dataAnalise)}</span>
+          </div>
+          {contestacao.justificativa ? (
+            <div className="evento-corpo">
+              <small>Justificativa da administração</small>
+              <p className="texto-longo">{contestacao.justificativa}</p>
+            </div>
+          ) : (
+            <p className="texto-suave">Sem justificativa. A notificação foi encerrada.</p>
+          )}
+        </li>
+      )}
+    </ol>
+  );
+}
+
+function DecisaoContestacao({ notificacaoId, onConcluir }) {
+  const [justificativa, setJustificativa] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState('');
+
+  async function decidir(decisao) {
+    if (enviando) return;
+
+    const texto = justificativa.trim();
+
+    if (decisao === 'REJEITADA' && !texto) {
+      setErro('Para rejeitar, explique o motivo na justificativa.');
+      return;
+    }
+
+    setErro('');
+    setEnviando(true);
+
+    try {
+      await analisarContestacao(notificacaoId, decisao, texto || null);
+      await onConcluir(decisao === 'ACEITA'
+        ? 'Contestação aceita. A notificação foi encerrada.'
+        : 'Contestação rejeitada. A notificação foi encerrada.');
+    } catch (e) {
+      setErro(e.message);
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <section className="superficie decisao" aria-labelledby="titulo-decisao">
+      <h2 className="secao-titulo" id="titulo-decisao">Decidir contestação</h2>
+      <p className="texto-suave">
+        Aceitando ou rejeitando, a notificação é encerrada e o proprietário vê a decisão.
+      </p>
+
+      <div className="campo">
+        <label htmlFor="justificativa">Justificativa</label>
+        <p className="campo-dica" id="justificativa-dica">Obrigatória para rejeitar.</p>
+        <textarea
+          id="justificativa"
+          rows={5}
+          aria-describedby="justificativa-dica"
+          value={justificativa}
+          onChange={e => setJustificativa(e.target.value)}
+          maxLength={10000}
+          disabled={enviando}
+        />
+      </div>
+
+      {erro && <p className="alerta alerta-erro" role="alert">{erro}</p>}
+
+      <div className="decisao-botoes">
+        <button
+          type="button"
+          className="botao botao-perigo"
+          onClick={() => decidir('REJEITADA')}
+          disabled={enviando}
+        >
+          Rejeitar
+        </button>
+        <button
+          type="button"
+          className="botao botao-primario"
+          onClick={() => decidir('ACEITA')}
+          disabled={enviando}
+        >
+          Aceitar
+        </button>
+      </div>
+      {enviando && <p className="texto-suave" role="status">Registrando decisão...</p>}
+    </section>
   );
 }

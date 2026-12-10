@@ -73,3 +73,15 @@ export function hojeLocal() {
   const dia = String(agora.getDate()).padStart(2, '0');
   return `${agora.getFullYear()}-${mes}-${dia}`;
 }
+
+// Fim do prazo de contestação: dataRegistro + 5 dias (regra do backend).
+export const PRAZO_CONTESTACAO_DIAS = 5;
+
+export function prazoContestacao(dataRegistro) {
+  if (!dataRegistro) return null;
+  const texto = String(dataRegistro);
+  const temFuso = /(Z|[+-]\d{2}:?\d{2})$/.test(texto);
+  const registro = new Date(temFuso ? texto : `${texto}Z`);
+  if (Number.isNaN(registro.getTime())) return null;
+  return new Date(registro.getTime() + PRAZO_CONTESTACAO_DIAS * 24 * 60 * 60 * 1000).toISOString();
+}
